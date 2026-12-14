@@ -141,6 +141,7 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:.02em;color:#fff}
   #view-stock .list,#view-order .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
   .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:4px 20px;align-items:start}
   .menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body .sbtns{grid-template-columns:2fr 1fr 1fr}body .sbtns .btn.pri{grid-column:auto}
   .dbar{bottom:20px;max-width:560px;margin-left:auto}
   .toast{bottom:32px;left:calc(50% + 108px)}
   .sheetwrap .sheet{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:min(640px,calc(100% - 48px));max-height:86vh;max-width:none;border-radius:20px;padding:20px 28px 24px;margin:0}
@@ -160,6 +161,7 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:.02em;color:#fff}
 .today{display:flex;justify-content:space-between;align-items:baseline;margin:8px 2px 0}
 .today b{font-size:18px}
 .dbar{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:4;margin-top:12px;background:var(--accent);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 20px rgb(0 0 0 / .18)}
+.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.sbtns .btn{min-width:0}.sbtns .btn.pri{grid-column:1/-1}
 .dbar .btn{padding:12px 18px}.dbar .btn.pri{background:#fff;color:var(--ink)}
 .prog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--soft);margin:10px 2px 4px}
 .prog .t{flex:1;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}.prog .t i{display:block;height:100%;background:var(--accent)}
@@ -345,7 +347,7 @@ function renderStock(){
   let rows=st.filter(x=>(!supF||(x.it.supplier||"未填廠商")===supF)&&(!catF||catOf(x.it)===catF)&&(!statusF||x.s===statusF));
   const rank={need:0,wait:1,ok:2};rows.sort((a,b)=>rank[a.s]-rank[b.s]||byZh(a.it.supplier,b.it.supplier)||byZh(a.it.name,b.it.name));
   el.innerHTML='<div class="sum"><button class="need" type="button" data-status="need" aria-pressed="'+(statusF==="need")+'"><b>'+cnt("need")+'</b><span>要補貨</span></button><button class="wait" type="button" data-status="wait" aria-pressed="'+(statusF==="wait")+'"><b>'+cnt("wait")+'</b><span>等到貨</span></button><button type="button" data-status="" aria-pressed="'+(!statusF)+'"><b>'+all.length+'</b><span>品項・'+money(value)+'</span></button></div>'+
-    '<div class="btnrow" style="margin-top:0"><button class="btn pri" type="button" data-newitem="1">＋ 新增產品</button><button class="btn ghost" type="button" data-batch="1">依品牌盤點</button></div>'+
+    '<div class="sbtns"><button class="btn pri" type="button" data-newitem="1">＋ 新增產品</button><button class="btn ghost" type="button" data-newsup="1">＋ 新增廠商</button>'+(all.length?'<button class="btn ghost" type="button" data-batch="1">依品牌盤點</button>':'')+'</div>'+
     (all.length?floorChips()+supChips(sups,supF,"supf",s=>st.filter(x=>(x.it.supplier||"未填廠商")===s&&x.s==="need").length,"品牌")+
     supChips(cats,catF,"catf",c=>st.filter(x=>catOf(x.it)===c&&x.s==="need").length,"分類"):"")+
     (all.length?'<div class="list" style="margin-top:8px">'+(rows.length?rows.map(x=>itemRow(x.it)).join(""):'<div class="empty">沒有符合的品項</div>')+'</div>':'<div class="empty" style="margin-top:12px">還沒有庫存<br>按「＋ 新增產品」把店裡現有的產品一個一個加進來<br>（選廠商、填品名、價格、現在數量）</div>');
@@ -719,6 +721,7 @@ document.addEventListener("click",e=>{
   if(d.settings){settingsSheet();return}
   if(d.item){itemSheet(d.item);return}
   if(d.newitem){productForm(null);return}
+  if(d.newsup){supplierForm(null);return}
   if(d.batch){batchSheet();return}
   if("supf" in d){supF=d.supf;renderStock();return}
   if("status" in d){statusF=statusF===d.status?"":d.status;renderStock();return}
