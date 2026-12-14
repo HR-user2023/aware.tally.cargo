@@ -124,6 +124,29 @@ h1{font-size:20px;font-weight:700;margin:0;letter-spacing:.02em;color:#fff}
 .setup{background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:14px}
 .setup button{margin-top:8px}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* ===== 電腦版（螢幕寬 900px 以上） ===== */
+@media (min-width:900px){
+  body{padding-left:216px}
+  .wrap{max-width:1180px;padding-inline:32px}
+  .top{padding-top:16px;padding-bottom:14px}
+  .top .wrap{display:grid;grid-template-columns:auto minmax(0,560px);justify-content:space-between;align-items:center;gap:24px}
+  .titlebar{margin:0;gap:16px}
+  .searchbox{margin:0}
+  main.wrap{padding-top:20px;padding-bottom:48px}
+  .tabs{top:0;bottom:0;right:auto;width:216px;display:flex;flex-direction:column;gap:4px;padding:84px 12px 16px;border-top:0;border-right:1px solid var(--line)}
+  .tabs button{grid-auto-flow:column;justify-content:start;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;font-size:16px;text-align:left}
+  .tabs button[aria-current="page"]{background:var(--sunk)}
+  .tabs button:hover{background:var(--sunk)}
+  .tabs .badge{position:static;margin-left:4px}
+  #view-stock .list,#view-order .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:4px 20px;align-items:start}
+  .menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dbar{bottom:20px;max-width:560px;margin-left:auto}
+  .toast{bottom:32px;left:calc(50% + 108px)}
+  .sheetwrap .sheet{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:min(640px,calc(100% - 48px));max-height:86vh;max-width:none;border-radius:20px;padding:20px 28px 24px;margin:0}
+  .sheet .grab{display:none}
+}
+
 .tabs{grid-template-columns:repeat(4,1fr)}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -343,10 +366,10 @@ function renderDaily(){
   el.innerHTML='<div class="today"><b>'+dateTw(today)+'</b><button class="who" type="button" data-who="1">'+(me?'經手人：'+esc(me):'設定你的名字')+'</button></div>'+
     '<div class="hint">看架上每樣還剩幾個，直接填數字</div>'+
     (tot?'<div class="prog"><div class="t"><i id="dprogbar" style="width:'+(tot?n/tot*100:0)+'%"></i></div><span id="dprog">已點 '+n+' / '+tot+' 項</span></div>'+
-      (list.length?sups.map(s=>{const its=list.filter(i=>(i.supplier||"未填廠商")===s).sort((a,b)=>byZh(a.name,b.name));
-        return '<div class="label"><span style="color:var(--ink)">'+esc(s)+'</span><span>'+its.length+' 項</span></div><div class="card" style="padding-top:0;padding-bottom:0">'+its.map((it,i)=>{const v=left[it.id]??"";const [c,t]=usedTxt(it,v);
+      (list.length?'<div class="dgrid">'+sups.map(s=>{const its=list.filter(i=>(i.supplier||"未填廠商")===s).sort((a,b)=>byZh(a.name,b.name));
+        return '<div class="dgrp"><div class="label"><span style="color:var(--ink)">'+esc(s)+'</span><span>'+its.length+' 項</span></div><div class="card" style="padding-top:0;padding-bottom:0">'+its.map((it,i)=>{const v=left[it.id]??"";const [c,t]=usedTxt(it,v);
           return '<div class="bline'+(v!==""?' on':'')+'" data-row="'+esc(it.id)+'"'+(i?'':' style="border-top:0"')+'><div class="min"><div class="nm" style="font-weight:600">'+esc(it.name)+'</div><div class="sub">上次 '+num(it.count)+' '+esc(it.unit||"")+'</div></div>'+
-          '<div class="leftbox"><label>架上剩<input data-lefti="'+esc(it.id)+'" type="number" inputmode="numeric" min="0" placeholder="—" value="'+esc(v)+'"></label><span class="ut '+c+'">'+t+'</span></div></div>'}).join("")+'</div>'}).join(""):'<div class="empty" style="margin-top:8px">找不到符合的產品</div>')+
+          '<div class="leftbox"><label>架上剩<input data-lefti="'+esc(it.id)+'" type="number" inputmode="numeric" min="0" placeholder="—" value="'+esc(v)+'"></label><span class="ut '+c+'">'+t+'</span></div></div>'}).join("")+'</div></div>'}).join("")+'</div>':'<div class="empty" style="margin-top:8px">找不到符合的產品</div>')+
       '<div class="dbar"><span id="dsum">已點 <b>'+n+'</b> 項・用掉 '+used+' 個</span><button class="btn pri" type="button" data-usesave="1">完成點貨</button></div>'
       :'<div class="empty" style="margin-top:12px">先到「庫存」把產品加進來，才能點貨</div>')+
     '<div class="label" style="margin-top:20px"><span>今天的點貨紀錄（'+todays.length+' 筆）</span><span>用掉約 '+money(usedVal)+'</span></div>'+
