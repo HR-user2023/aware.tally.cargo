@@ -217,7 +217,7 @@ function matcher(q){const toks=String(q||"").trim().split(/\s+/).map(norm).filte
 const byZh=(a,b)=>String(a).localeCompare(String(b),"zh-Hant");
 
 /* ========== 預設廠商（之後可以自己新增） ========== */
-const DEFAULT_SUPPLIERS=[["台灣歌薇",3000],["威娜",3000],["哥德式",3000],["萊肯",3000],["覺亞",4000],["京喚羽",3000],["金韓今",3000],["好日梓",3000],["資生堂",3000]];
+const DEFAULT_SUPPLIERS=[];
 
 /* ========== 資料與同步 ========== */
 let api=store.get("nb.api","");
@@ -468,7 +468,7 @@ function productForm(it,presetSup){
   const supVal=()=>{const v=$("#f_sup").value;return v==="__new"?$("#f_newsup").value.trim():v};
   const nextLabel=()=>{const b=$("#f_next");if(b)b.textContent="加入，再新增一個"+(supVal()||"同廠商")};
   $("#f_sup").onchange=()=>{const isNew=$("#f_sup").value==="__new";$("#f_newsup").hidden=!isNew;if(isNew)$("#f_newsup").focus();nextLabel()};
-  $("#f_newsup").oninput=nextLabel;nextLabel();
+  $("#f_newsup").oninput=nextLabel;if($("#f_sup").value==="__new")$("#f_newsup").hidden=false;nextLabel();
   $("#f").onsubmit=ev=>{ev.preventDefault();
     const d={name:$("#f_name").value.trim(),supplier:supVal(),price:num($("#f_price").value),unit:$("#f_unit").value.trim(),category:$("#f_cat").value,safety:Math.max(0,num($("#f_safe").value))};
     if(!d.name||!d.supplier){toast("請填廠商和品名");return}
@@ -511,6 +511,7 @@ function supplierPicker(){
     const mon=orderGroups().filter(g=>g.supplier===s&&g.date.slice(0,7)===ym).reduce((a,g)=>a+(g.state==="done"?g.actual:g.total),0);return {s,n:its.length,need,mon}})
     .sort((a,b)=>(b.need>0)-(a.need>0)||(b.n>0)-(a.n>0)||byZh(a.s,b.s));
   openSheet('<div class="shead"><b style="font-size:20px;color:var(--ink)">建立叫貨清單</b><span>1 / 3</span></div>'+stepsBar(1)+
+    (rows.length?'':'<div class="empty">還沒有廠商。先到「更多 → 廠商與產品」新增，或新增產品時順便加</div>')+
     '<div style="font-weight:700;margin:4px 0 10px">要跟哪一家叫貨？</div><div class="list">'+
     rows.map(r=>'<button class="supcard'+(r.need?' need':'')+'" type="button" data-pick="'+esc(r.s)+'"><div class="min" style="flex:1"><div style="font-size:17px;font-weight:700">'+esc(r.s)+'</div><div class="sub">'+(r.mon?'本月已叫 '+money(r.mon):'最低 '+money(minOf(r.s)))+'</div></div>'+
       '<span class="tag '+(r.need?'need':r.n?'ok':'none')+'">'+(r.need?r.need+' 項要補貨':r.n?'都夠':'還沒有產品')+'</span><span style="color:var(--soft)" aria-hidden="true">›</span></button>').join("")+'</div>');
@@ -632,12 +633,15 @@ function supplierForm(name){
     (name?'':'<label>廠商名稱 *<input id="s_name" required></label>')+
     '<div class="two"><label>最低出貨金額<input id="s_min" type="number" inputmode="numeric" value="'+num(s.min)+'"></label><label>聯絡方式<input id="s_contact" value="'+esc(s.contact)+'" placeholder="業務、電話、LINE"></label></div>'+
     '<label>備註<input id="s_note" value="'+esc(s.note)+'"></label><button class="btn pri wide" type="submit">儲存廠商</button></form>'+
+    (name?'<button class="btn danger wide" type="button" id="delSup" style="margin-top:8px">刪除這家廠商</button>':'')+
     (name?'<div class="label" style="margin-top:18px"><span>產品與價格（'+prods.length+'）</span></div><button class="btn ghost wide" type="button" id="addProd">＋ 新增這家的產品</button>'+
       '<div class="card" style="margin-top:8px;padding-top:2px;padding-bottom:2px">'+(prods.length?prods.map(i=>'<div class="line"><div class="min"><div>'+esc(i.name)+'</div><div class="sub">庫存 '+num(i.count)+'</div></div><div style="display:flex;align-items:center;gap:6px"><span class="sub">$</span><input data-price="'+esc(i.id)+'" type="number" inputmode="numeric" value="'+num(i.price)+'" style="width:90px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-align:right"></div></div>').join(""):'<div class="hint" style="padding:10px 0">還沒有產品</div>')+'</div>'+
       (prods.length?'<button class="btn wide" type="button" id="savePrices" style="margin-top:8px">儲存價格</button>':''):''));
   $("#sf").onsubmit=ev=>{ev.preventDefault();const n=name||$("#s_name").value.trim();if(!n){toast("請填廠商名稱");return}
     op("upsert","suppliers",{name:n,min:num($("#s_min").value),contact:$("#s_contact").value.trim(),note:$("#s_note").value.trim()});toast("已儲存");supplierForm(n)};
   if($("#addProd"))$("#addProd").onclick=()=>productForm(null,name);
+  if($("#delSup")){if(prods.length)$("#delSup").onclick=()=>toast("這家還有 "+prods.length+" 項產品，請先刪除或改到別家",2600);
+    else arm($("#delSup"),"再按一次刪除",()=>{op("delete","suppliers",{name});toast("已刪除："+name);suppliersSheet()})}
   if($("#savePrices"))$("#savePrices").onclick=()=>{let n=0;document.querySelectorAll("[data-price]").forEach(inp=>{const it=itemById(inp.dataset.price);if(it&&num(inp.value)!==num(it.price)){op("upsert","items",{id:it.id,price:num(inp.value)});n++}});toast(n?"已更新 "+n+" 個價格":"價格沒有變動")};
 }
 /* 費用統整 */
