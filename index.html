@@ -382,7 +382,8 @@ function saveDaily(){
   const rows=ks.map(k=>{const it=itemById(k),v=Math.max(0,num(left[k]));return {it,v,d:v-num(it.count)}});
   const ch=rows.filter(r=>r.d!==0),same=rows.length-ch.length;
   const more=ch.filter(r=>r.d>0),low=ch.filter(r=>r.d<0&&r.v<num(r.it.safety));
-  openSheet('<h2>確認點貨</h2><div class="hint">'+esc(db.shop||SHOP)+' · '+mdhm(Date.now())+(me?' · 經手人 '+esc(me):'')+'</div>'+
+  openSheet('<h2>確認點貨</h2><div class="hint">'+esc(db.shop||SHOP)+' · '+mdhm(Date.now())+'</div>'+
+    '<label class="hint" style="display:flex;align-items:center;gap:8px;margin:10px 0 4px;font-size:15px;color:var(--ink);font-weight:700">點貨的人<input id="dwho" value="'+esc(me)+'" placeholder="輸入你的名字" style="'+inputCss+';flex:1;font-weight:400"></label>'+
     (ch.length?'<div class="sec" style="gap:0;padding-top:4px;padding-bottom:4px">'+ch.map((r,i)=>'<div class="line"'+(i?'':' style="border-top:0"')+'><div class="min"><div class="nm" style="font-weight:600">'+esc(r.it.name)+'</div><div class="sub">上次 '+num(r.it.count)+' → 架上剩 '+r.v+' '+esc(r.it.unit||"")+'</div></div><b class="'+(r.d<0?'good':'caution')+'" style="font-size:16px">'+(r.d<0?'用掉 '+(-r.d):'多 '+r.d)+'</b></div>').join("")+'</div>':'')+
     (same?'<div class="hint" style="margin-top:8px">另外 '+same+' 項數量沒變</div>':'')+
     (more.length?'<div class="setup">「'+more.map(r=>esc(r.it.name)).join("、")+'」比上次多，是不是有到貨還沒入庫？確定的話會直接改成你填的數字</div>':'')+
@@ -390,6 +391,8 @@ function saveDaily(){
     '<div class="btnrow" style="margin-top:14px"><button class="btn ghost" type="button" id="dback">返回修改</button><button class="btn pri" type="button" id="dok">確定</button></div>');
   $("#dback").onclick=()=>closeSheet();
   $("#dok").onclick=()=>{
+    const who=$("#dwho").value.trim();if(!who){toast("請寫上點貨的人");$("#dwho").focus();return}
+    if(who!==me){me=who;store.set("nb.me",me)}
     const batch=ch.map(r=>({id:r.it.id,d:r.d,type:r.d<0?"領用":"盤點"}));
     batch.forEach(b=>{const it=itemById(b.id),at=Date.now();b.mid=uid();op("adjust","items",{id:it.id,delta:b.d,at,move:{id:b.mid,at,type:b.type,itemId:it.id,name:it.name,supplier:it.supplier,qty:b.d,ref:"",by:me,note:"點貨"}})});
     left={};lastBatch=batch;closeSheet();
